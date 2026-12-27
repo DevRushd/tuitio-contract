@@ -140,6 +140,7 @@ fn circuit_breaker_blocks_financial_and_amendment_operations() {
             &f.token.address,
             &TERM_AMOUNT,
             &TERMS,
+            &None,
         )),
         EscrowError::ContractPaused
     );

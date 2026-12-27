@@ -60,7 +60,7 @@ fn an_amended_dispute_window_governs_new_attestations() {
     f.escrow.approve_amendment(&f.institution, &id);
     f.escrow.execute_amendment(&id);
 
-    assert_eq!(f.escrow.get_grant_settings(&grant_id).dispute_window, 100);
+    assert_eq!(f.escrow.get_grant(&grant_id).dispute_window, 100);
 
     f.escrow.attest_term(&grant_id, &0, &None);
     let term = f.escrow.get_term(&grant_id, &0);

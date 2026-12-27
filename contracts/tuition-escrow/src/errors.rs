@@ -36,82 +36,86 @@ pub enum EscrowError {
     Overflow = 15,
     /// A term is attested or disputed, so the grant cannot be cancelled yet.
     SettlementInFlight = 16,
-    /// The configured dispute window was zero.
+    /// The configured dispute window was zero or outside the allowed range.
     InvalidDisputeWindow = 17,
     /// A batch operation received more grant ids than it supports.
     BatchTooLarge = 18,
     /// An evidence hash was empty or exceeded `MAX_EVIDENCE_HASH_LEN`.
     InvalidEvidenceHash = 19,
+    /// No template exists under the supplied id.
+    TemplateNotFound = 20,
+    /// The configured maximum batch size was zero or above the allowed ceiling.
+    InvalidBatchSize = 21,
     /// The circuit breaker is engaged.
-    ContractPaused = 20,
+    ContractPaused = 22,
     /// Caller is not an authorized multi-signature signer.
-    NotASigner = 21,
+    NotASigner = 23,
     /// The threshold was zero or exceeded the signer count.
-    InvalidThreshold = 22,
+    InvalidThreshold = 24,
     /// The signer is already in the authorized set.
-    DuplicateSigner = 23,
+    DuplicateSigner = 25,
     /// The signer is not in the authorized set.
-    SignerNotFound = 24,
+    SignerNotFound = 26,
     /// No proposal exists under the supplied id.
-    ProposalNotFound = 25,
+    ProposalNotFound = 27,
     /// The proposal's execution window has elapsed.
-    ProposalExpired = 26,
+    ProposalExpired = 28,
     /// The proposal has already been executed.
-    ProposalAlreadyExecuted = 27,
+    ProposalAlreadyExecuted = 29,
     /// The proposal was cancelled.
-    ProposalCancelled = 28,
+    ProposalCancelled = 30,
     /// The proposal belongs to an earlier signer epoch.
-    ProposalStale = 29,
+    ProposalStale = 31,
     /// This signer already approved the proposal.
-    AlreadyApproved = 30,
+    AlreadyApproved = 32,
     /// The proposal has fewer approvals than the configured threshold.
-    ThresholdNotMet = 31,
+    ThresholdNotMet = 33,
     /// The operation is not valid for the current state.
-    InvalidOperation = 32,
+    InvalidOperation = 34,
     /// The operation requires the multi-signature authority.
-    MultiSigRequired = 33,
+    MultiSigRequired = 35,
     /// Caller is not the mediator assigned to this dispute.
-    NotMediator = 34,
+    NotMediator = 36,
     /// No mediator is configured, so tier 2 cannot be entered.
-    NoMediatorConfigured = 35,
+    NoMediatorConfigured = 37,
     /// A mediator is configured, so tier 2 must be attempted first.
-    MediatorRequired = 36,
+    MediatorRequired = 38,
     /// The dispute is not at the tier this operation requires.
-    InvalidDisputeTier = 37,
+    InvalidDisputeTier = 39,
     /// The current tier's deadline has not been reached.
-    TierDeadlineNotReached = 38,
+    TierDeadlineNotReached = 40,
     /// The current tier's deadline has elapsed.
-    TierDeadlineExpired = 39,
+    TierDeadlineExpired = 41,
     /// Tier 1 cannot resolve this dispute without human review.
-    Tier1RequiresReview = 40,
+    Tier1RequiresReview = 42,
     /// The dispute is already resolved.
-    DisputeAlreadyResolved = 41,
+    DisputeAlreadyResolved = 43,
     /// The dispute cannot be escalated from its current tier.
-    DisputeNotEscalatable = 42,
+    DisputeNotEscalatable = 44,
     /// No amendment exists under the supplied id.
-    AmendmentNotFound = 43,
+    AmendmentNotFound = 45,
     /// The amendment has already been executed.
-    AmendmentAlreadyExecuted = 44,
+    AmendmentAlreadyExecuted = 46,
     /// The amendment's execution window has elapsed.
-    AmendmentExpired = 45,
+    AmendmentExpired = 47,
     /// The amendment was superseded by a newer proposal.
-    AmendmentSuperseded = 46,
+    AmendmentSuperseded = 48,
     /// Both grant parties have not approved the amendment.
-    AmendmentNotApproved = 47,
+    AmendmentNotApproved = 49,
     /// This party already approved the amendment.
-    AlreadyApprovedByParty = 48,
+    AlreadyApprovedByParty = 50,
     /// Caller is not the grant's sponsor or institution.
-    NotGrantParty = 49,
+    NotGrantParty = 51,
     /// The supplied deadline is in the past.
-    InvalidExpiry = 50,
+    InvalidExpiry = 52,
     /// The grant's deadline has elapsed.
-    GrantExpired = 51,
+    GrantExpired = 53,
     /// The signer set is empty, duplicated, or too large.
-    InvalidSignerSet = 52,
+    InvalidSignerSet = 54,
     /// A tier timeout was zero or the automatic amount was negative.
-    InvalidTierConfig = 53,
+    InvalidTierConfig = 55,
     /// No dispute record exists for the term.
-    DisputeNotFound = 54,
+    DisputeNotFound = 56,
     /// The amendment was cancelled by a grant party.
-    AmendmentCancelled = 55,
+    AmendmentCancelled = 57,
 }

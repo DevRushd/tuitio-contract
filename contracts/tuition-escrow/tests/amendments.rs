@@ -387,9 +387,8 @@ fn unamended_terms_are_preserved() {
     let grant = f.escrow.get_grant(&grant_id);
     assert_eq!(grant.terms_total, TERMS);
     assert_eq!(grant.next_term, 0);
-    let settings = f.escrow.get_grant_settings(&grant_id);
-    assert_eq!(settings.dispute_window, WINDOW);
-    assert_eq!(settings.expires_at, 0);
+    assert_eq!(f.escrow.get_grant(&grant_id).dispute_window, WINDOW);
+    assert_eq!(f.escrow.get_grant_settings(&grant_id).expires_at, 0);
 }
 
 #[test]

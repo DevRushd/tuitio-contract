@@ -62,7 +62,7 @@ pub struct TermDisputed {
     pub disputed_at: u64,
 }
 
-/// A disputed term was resolved, at whichever tier applied.
+/// Admin resolved a disputed term.
 #[contractevent]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DisputeResolved {
@@ -112,9 +112,6 @@ pub struct GrantCompleted {
 /// This is the single summary event an indexer can use to detect a finished
 /// grant without scanning every term. `status` is `Completed` (1) when every
 /// term settled or `Cancelled` (2) when the sponsor withdrew the remainder.
-/// `total_disputed` is intentionally omitted: it is derivable from
-/// `term_disputed` events and the field pushed a 20-grant `sweep` batch over
-/// the ledger's 16 KiB event budget.
 #[contractevent]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct GrantLifecycleComplete {
@@ -123,6 +120,7 @@ pub struct GrantLifecycleComplete {
     pub status: GrantStatus,
     pub total_released: i128,
     pub total_refunded: i128,
+    pub total_disputed: i128,
 }
 
 /// A completed or cancelled grant record was removed from persistent storage.
@@ -143,6 +141,18 @@ pub struct EscrowInitialized {
     pub registry: Address,
     pub dispute_window: u64,
     pub initialized_at: u64,
+}
+
+/// Part of an attested term was paid; the rest stays locked.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TermPartiallyReleased {
+    #[topic]
+    pub grant_id: u64,
+    #[topic]
+    pub term_index: u32,
+    pub payout: Address,
+    pub amount: i128,
 }
 
 /// The authorized signer set and threshold were configured at deployment.

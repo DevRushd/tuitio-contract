@@ -4,15 +4,15 @@
   "contracts": {
     "institution_registry": {
       "artifact": "institution_registry.wasm",
-      "budget_bytes": 17408,
-      "baseline_bytes": 15963,
-      "notes": "17 KiB. Measured with Rust 1.96.0 and Stellar CLI 27.0.0 after the base commit already produced 15,963 bytes in this environment, so the prior 15,360 budget was below the artifact; roughly 9% headroom."
+      "budget_bytes": 19456,
+      "baseline_bytes": 17546,
+      "notes": "19 KiB. Baseline re-measured on this PR with Rust 1.96.0 and Stellar CLI 27.0.0 after the registry gained the version entrypoint and the CONTRACT_VERSION string stored at initialization; roughly 10% headroom."
     },
     "tuition_escrow": {
       "artifact": "tuition_escrow.wasm",
-      "budget_bytes": 77824,
-      "baseline_bytes": 70139,
-      "notes": "76 KiB. Measured with Rust 1.96.0 and Stellar CLI 27.0.0 after adding tiered dispute escalation, N-of-M multisig governance, mutual-consent amendments, and analytics views; roughly 11% headroom."
+      "budget_bytes": 94208,
+      "baseline_bytes": 84768,
+      "notes": "92 KiB. Baseline re-measured on this PR with Rust 1.96.0 and Stellar CLI 27.0.0 after merging upstream's per-sponsor grant index with tiered dispute escalation, N-of-M multisig governance, mutual-consent amendments, and analytics views; roughly 11% headroom."
     }
   }
 }

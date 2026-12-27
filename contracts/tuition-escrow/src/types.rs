@@ -24,7 +24,7 @@ pub enum TermStatus {
     Pending = 0,
     /// Institution attested; the sponsor's dispute window is running.
     Attested = 1,
-    /// Sponsor objected inside the window; awaiting resolution.
+    /// Sponsor objected inside the window; awaiting admin resolution.
     Disputed = 2,
     /// Funds transferred to the institution's payout address.
     Released = 3,
@@ -36,13 +36,15 @@ pub enum TermStatus {
 #[contracttype]
 #[derive(Clone, Debug)]
 pub struct Config {
-    /// Legacy single-admin address, retained for deployment compatibility.
-    /// Under N-of-M governance this mirrors the first authorized signer.
+    /// Resolves disputes. Intentionally a distinct role from the registry admin.
     pub admin: Address,
     /// `institution-registry` contract consulted for payee legitimacy.
     pub registry: Address,
-    /// Default seconds a sponsor has to dispute after an attestation.
+    /// Default seconds a sponsor has to dispute after an attestation, used when
+    /// a grant does not specify a custom window.
     pub dispute_window: u64,
+    /// Maximum number of grants processed by a single batched call.
+    pub max_batch_size: u32,
 }
 
 /// A sponsor's commitment to fund one student at one institution.
@@ -75,19 +77,10 @@ pub struct Grant {
     pub total_refunded: i128,
     /// Cumulative amount of terms that entered dispute.
     pub total_disputed: i128,
-}
-
-/// Per-grant terms added after the original grant layout was deployed.
-///
-/// Keeping these out of [`Grant`] means existing grant records continue to
-/// decode. Missing records fall back to the protocol defaults.
-#[contracttype]
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct GrantSettings {
-    /// Seconds a sponsor has to dispute an attestation on this grant.
+    /// Effective seconds a sponsor has to dispute an attestation for this
+    /// grant — either the per-grant override passed at creation or the
+    /// contract-wide default from [`Config`].
     pub dispute_window: u64,
-    /// Unix timestamp after which no new term may be attested; 0 means none.
-    pub expires_at: u64,
 }
 
 /// Per-term settlement state.
@@ -102,6 +95,34 @@ pub struct Term {
     /// Optional document proof submitted with the attestation, such as an
     /// IPFS CID or a SHA-256 hex digest.
     pub evidence_hash: Option<String>,
+}
+
+/// Counts of a grant's terms grouped by [`TermStatus`].
+///
+/// Returned by `term_counts` so a client can render progress without pulling
+/// the full per-term timeline. The five fields always sum to `grant.terms_total`.
+#[contracttype]
+#[derive(Copy, Clone, Debug, Default, Eq, PartialEq)]
+pub struct TermCounts {
+    pub pending: u32,
+    pub attested: u32,
+    pub disputed: u32,
+    pub released: u32,
+    pub refunded: u32,
+}
+
+/// Contract version reported by [`crate::TuitionEscrow::version`].
+pub const CONTRACT_VERSION: &str = "0.1.0";
+
+/// Per-grant settings added after the original grant layout was deployed.
+///
+/// The grant's dispute window lives on [`Grant`]. This record only carries the
+/// optional expiry timestamp, so existing grant records keep decoding.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct GrantSettings {
+    /// Unix timestamp after which no new term may be attested; 0 means none.
+    pub expires_at: u64,
 }
 
 /// Escalation stage of a disputed term.
@@ -233,10 +254,25 @@ pub struct Analytics {
     pub release_time_sum: u64,
 }
 
+impl Analytics {
+    pub const fn empty() -> Self {
+        Self {
+            total_locked: 0,
+            total_released: 0,
+            total_refunded: 0,
+            active_grants: 0,
+            released_terms: 0,
+            release_time_sum: 0,
+        }
+    }
+}
+
 #[contracttype]
 #[derive(Clone)]
 pub enum DataKey {
     Config,
+    /// Semver version stored at initialization so it survives upgrades.
+    Version,
     /// Next grant id to allocate.
     NextGrantId,
     /// Grant record by id.
@@ -245,7 +281,23 @@ pub enum DataKey {
     Term(u64, u32),
     /// Grant ids created for a beneficiary, in creation order.
     BeneficiaryGrants(Address),
-    /// Per-grant dispute window and deadline.
+    /// (token, amount) of one term in a multi-token grant.
+    TermAsset(u64, u32),
+    /// Set for a grant created with per-term tokens. Its absence means every
+    /// term pays the grant's own token and amount, which lets a reader price
+    /// the whole grant without opening each term.
+    MultiToken(u64),
+    /// Amount already claimed from a term by partial release.
+    Claimed(u64, u32),
+    NextTemplateId,
+    /// (term_amount, terms_total) by template id.
+    Template(u64),
+    /// Monotonic count of grants created by a sponsor.
+    SponsorGrantCount(Address),
+    /// Grant id by (sponsor, creation position), so a sponsor's grants can be
+    /// walked on-chain without loading every grant in the contract.
+    SponsorGrantAt(Address, u32),
+    /// Optional expiry timestamp for a grant.
     GrantSettings(u64),
     /// Dispute state for a (grant id, term index).
     Dispute(u64, u32),
@@ -269,6 +321,15 @@ pub enum DataKey {
 
 /// Maximum accepted length for an evidence hash, in bytes.
 pub const MAX_EVIDENCE_HASH_LEN: u32 = 256;
+
+/// Largest page returned by paginated index views, to keep a call inside the
+/// ledger's read budget regardless of what the caller asks for.
+///
+/// Mainnet allows 400 ledger entries in a transaction's footprint. A page of
+/// 100 would spend a quarter of that on one read and leave little room for the
+/// rest of the transaction, so the cap is half that.
+pub const MAX_PAGE: u32 = 50;
+
 /// Largest authorized signer set the contract accepts.
 pub const MAX_SIGNERS: u32 = 20;
 /// Default seconds a multi-signature proposal stays executable.
